@@ -11,7 +11,7 @@ dofile_once("data/hax/gun_builder.lua")
 dofile_once("data/hax/superhackykb.lua")
 dofile_once("data/hax/utils.lua")
 
-local CHEATGUI_VERSION = "2.0.0"
+local CHEATGUI_VERSION = "2.1.0"
 local CHEATGUI_TITLE = "cheatgui " .. CHEATGUI_VERSION
 local console_connected = false
 
@@ -48,7 +48,7 @@ local function handle_typing()
   if not type_target then return end
   local prev_val = type_target.value
   local hit_enter = false
-  type_target.value, hit_enter = hack_type(prev_val, not req_shift)
+  type_target.value, hit_enter = hack_type(prev_val, not req_shift, type_target.caps)
   if (prev_val ~= type_target.value) and (type_target.on_change) then
     type_target:on_change()
   end
@@ -2940,14 +2940,19 @@ function RECIPES.load_saved()
   while #RECIPES.lines > 0 and RECIPES.lines[#RECIPES.lines].text == "" do RECIPES.lines[#RECIPES.lines] = nil end
 end
 
+-- (changed 2026-12-29) a line read from the file is written back as it was
+-- read, so a save, delete or rename leaves the other lines alone; only a
+-- wand saved since the page was opened (no text yet) is made from its recipe
 function RECIPES.write_saved()
   if not (io and io.open) then return false, "cheatgui may not write files here" end
+  local out = {}
+  for _, l in ipairs(RECIPES.lines) do out[#out + 1] = (l.r and l.text == "") and RECIPES.to_line(l.r) or l.text end
   local f, why = io.open(RECIPES.file, "w")
   if not f then return false, tostring(why) end
-  local out = {}
-  for _, l in ipairs(RECIPES.lines) do out[#out + 1] = l.r and RECIPES.to_line(l.r) or l.text end
-  f:write(table.concat(out, "\n") .. "\n")
+  local wrote, werr = f:write(table.concat(out, "\n") .. "\n")
   f:close()
+  -- (a write that fails gives nil and why; a file that worked gives itself)
+  if wrote == nil and werr ~= nil then return false, tostring(werr) end
   return true
 end
 
@@ -3008,27 +3013,110 @@ function RECIPES.delete(r)
   GamePrint("Deleted the recipe " .. r.name .. ".")
 end
 
--- one recipe: [name] and its spells; saved ones get [delete] at the end
+-- Added 2026-12-29: [rename] on a saved wand. The name is typed into
+-- RECIPES.rename_box (no Shift needed, Shift gives capitals; it needs the
+-- keyboard reader). Enter or [save] writes the file, [cancel] or leaving
+-- the page keeps the old name.
+RECIPES.NAME_MAX = 32
+RECIPES.rename_box = {value = "", caps = true}
+function RECIPES.rename_box.on_change(self)
+  local limit = self.limit or RECIPES.NAME_MAX
+  if #self.value > limit then self.value = self.value:sub(1, limit) end
+end
+function RECIPES.rename_box.on_hit_enter(self) RECIPES.rename_done(true) end
+function RECIPES.rename_box.on_lose_focus(self) RECIPES.renaming = nil end
+
+-- a name the file can keep: no ';' or ',' (they split the fields), no '#'
+-- at the start (a comment line), no spaces at the ends
+function RECIPES.clean_name(s)
+  local out = tostring(s or ""):gsub("[;,\r\n]", " "):gsub("^[%s#]+", ""):gsub("%s+$", "")
+  return out
+end
+
+function RECIPES.rename_start(r)
+  if not _keyboard_present then return end
+  RECIPES.confirm = nil
+  RECIPES.rename_box.value = r.name
+  RECIPES.rename_box.limit = math.max(RECIPES.NAME_MAX, #r.name)
+  set_type_target(RECIPES.rename_box)
+  RECIPES.renaming = r
+end
+
+function RECIPES.rename_done(keep)
+  local r = RECIPES.renaming
+  RECIPES.renaming = nil
+  set_type_target(nil)
+  if not (keep and r) then return end
+  local line
+  for _, l in ipairs(RECIPES.lines or {}) do if l.r == r then line = l end end
+  if not line then return end
+  local name = RECIPES.clean_name(RECIPES.rename_box.value)
+  if name == "" then
+    GamePrint("cheatgui: the new name is empty, so it stays " .. r.name .. ".")
+    return
+  end
+  if name == r.name then return end
+  -- only the name changes: the rest of the line stays as the file has it
+  local old, old_text = r.name, line.text
+  r.name = name
+  if line.text ~= "" then line.text = name .. (line.text:match("^[^;]*(;.*)$") or "") end
+  local ok, why = RECIPES.write_saved()
+  if not ok then
+    r.name, line.text = old, old_text
+    GamePrint("cheatgui: could not rename it: " .. why)
+    return
+  end
+  GamePrint(("Renamed %s to %s."):format(old, name))
+end
+
+-- one recipe: [name] and its spells; saved ones get [rename] and [delete]
+-- at the end ([save] and [cancel] while you rename it). Every row has the
+-- same buttons in every frame, so the GUI ids do not move.
 function RECIPES.row(x0, y, r, can_delete)
   local sw = GuiGetScreenDimensions(gui)
-  local label = "[" .. r.name .. "]"
+  local editing = can_delete and RECIPES.renaming == r
+  local label = "[" .. (editing and (RECIPES.rename_box.value .. "_") or r.name) .. "]"
   local tip = RECIPES.tip(r)
-  if GuiButton(gui, x0, y, label, next_id()) then RECIPES.spawn({r}) end
-  GuiTooltip(gui, r.name, tip)
+  if GuiButton(gui, x0, y, label, next_id()) and not editing then RECIPES.spawn({r}) end
+  if editing then
+    GuiTooltip(gui, "Rename " .. r.name, PERKS.wrap("Type the new name, up to " .. RECIPES.NAME_MAX .. " characters. Hold Shift for a capital letter. Backspace takes off the last letter. Enter or [save] keeps it, [cancel] leaves the old name."))
+  else
+    GuiTooltip(gui, r.name, tip)
+  end
   local x, right = x0 + GuiGetTextDimensions(gui, label) + 6, sw - 4
   if can_delete then
-    local sure = RECIPES.confirm == r and GameGetFrameNum() <= (RECIPES.confirm_until or 0)
-    local del = sure and "[Really delete?]" or "[delete]"
-    right = right - GuiGetTextDimensions(gui, del)
+    local sure = not editing and RECIPES.confirm == r and GameGetFrameNum() <= (RECIPES.confirm_until or 0)
+    local del = editing and "[cancel]" or (sure and "[Really delete?]" or "[delete]")
+    -- with [rename], [delete] starts at the same place in every frame and
+    -- [Really delete?] grows to the right, so it never covers [rename]
+    right = right - GuiGetTextDimensions(gui, _keyboard_present and "[Really delete?]" or del)
     if GuiButton(gui, right, y, del, next_id()) then
-      if sure then
+      if editing then
+        RECIPES.rename_done(false)
+      elseif sure then
         RECIPES.confirm = nil
         RECIPES.delete(r)
       else
         RECIPES.confirm, RECIPES.confirm_until = r, GameGetFrameNum() + 180
       end
     end
-    GuiTooltip(gui, "Delete " .. r.name, "Takes it out of the saved recipes. Click twice to delete.")
+    if editing then
+      GuiTooltip(gui, "Cancel", "Keeps the old name, " .. r.name .. ".")
+    else
+      GuiTooltip(gui, "Delete " .. r.name, "Takes it out of the saved recipes. Click twice to delete.")
+    end
+    if _keyboard_present then
+      local ren = editing and "[save]" or "[rename]"
+      right = right - 6 - GuiGetTextDimensions(gui, ren)
+      if GuiButton(gui, right, y, ren, next_id()) then
+        if editing then RECIPES.rename_done(true) else RECIPES.rename_start(r) end
+      end
+      if editing then
+        GuiTooltip(gui, "Save the name", PERKS.wrap("Renames it in the list and in " .. RECIPES.file .. "."))
+      else
+        GuiTooltip(gui, "Rename " .. r.name, PERKS.wrap("Click, then type the new name. The old name is there first: Backspace takes it off. Hold Shift for a capital letter. Enter or [save] keeps the new name."))
+      end
+    end
     right = right - 8
   end
   local text = r.line or (RECIPES.n_spells(RECIPES.count(r)) .. ": " .. RECIPES.summary(r))
@@ -3043,7 +3131,10 @@ RECIPES.panel = Panel{"wand recipes", wrap_localized(function()
   local x0, y, h = sw * 0.01, sh * 0.11, RECIPES.row_h
   -- the saved file is read again each time the page is opened
   local now = GameGetFrameNum()
-  if not RECIPES.saved or now > (RECIPES.shown or -10) + 1 then RECIPES.load_saved() end
+  if not RECIPES.saved or now > (RECIPES.shown or -10) + 1 then
+    if RECIPES.renaming then RECIPES.rename_done(false) end
+    RECIPES.load_saved()
+  end
   RECIPES.shown = now
   local groups = RECIPES.groups()
   GuiText(gui, x0, y, "Click a wand to make it at your feet: its stats, its look, every spell in its slot.")
@@ -3265,8 +3356,9 @@ local function update_input_block()
   if menu_open then
     GlobalsSetValue("CHEATGUI_MENU_OPEN_FRAME", tostring(GameGetFrameNum()))
   end
-  -- the "Menu blocks your controls" toggle (2026-12-23)
-  local happy, errstr = pcall(block_player_input, menu_open and TOGGLE.state.block)
+  -- the "Menu blocks your controls" toggle (2026-12-23); while a name is
+  -- typed ([rename]) the controls are blocked anyway: the letters would move you
+  local happy, errstr = pcall(block_player_input, menu_open and (TOGGLE.state.block or _type_target == RECIPES.rename_box))
   if not happy and not input_block_error_shown then
     input_block_error_shown = true
     print("cheatgui input block error: " .. tostring(errstr))

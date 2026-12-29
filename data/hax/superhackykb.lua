@@ -76,17 +76,23 @@ local REPLACEMENTS = {
   space = " "
 }
 
-hack_type = function(current_str, no_shift)
+-- caps (added 2026-12-29 for cheatgui's [rename]): when typing without
+-- Shift (no_shift), a letter typed with Shift held is a capital
+hack_type = function(current_str, no_shift, caps)
   local pressed, shift_held = hack_update_keys()
   local hit_enter = false
   for _, key in ipairs(pressed) do
     if (no_shift or shift_held) and REPLACEMENTS[key] then
       current_str = current_str .. REPLACEMENTS[key]
     elseif (no_shift or shift_held) and (#key == 1) then
+      if caps and no_shift and shift_held then key = key:upper() end
       current_str = current_str .. key
     elseif key == "backspace" then
-      current_str = current_str:sub(1,-2)
-    elseif key == "enter" or key == "return" then
+      -- a whole letter, also one of several bytes (UTF-8, from a file)
+      local shorter = current_str:gsub("[^\128-\191][\128-\191]*$", "")
+      if shorter == current_str then shorter = current_str:sub(1,-2) end
+      current_str = shorter
+    elseif key == "enter" or key == "return" or key == "keypad enter" then
       hit_enter = true
     end
   end

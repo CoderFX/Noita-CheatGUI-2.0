@@ -1,5 +1,42 @@
 # Changelog
 
+## 2.1.0 (2026-12-29)
+
+### Wand recipes
+
+- Saved wands have a `[rename]` button, next to `[delete]`. Click it,
+  type the new name, then press Enter or click `[save]`. Letters need
+  no Shift; hold Shift for a capital. `[cancel]`, or leaving the page,
+  keeps the old name.
+- A name can be up to 32 characters. `;` and `,` become spaces and a
+  `#` at the start is left out, so the line in
+  `wand_recipes_saved.txt` still reads as a wand.
+- While you type a name, your controls are blocked, even with "Menu
+  blocks your controls" off, so the letters do not move you.
+- Renaming needs keyboard access, as typing a filter does. Without it,
+  you can still rename a wand in the file by hand.
+- Saving, renaming or deleting a wand now writes every other line of
+  `wand_recipes_saved.txt` back as it was read. Before, each line was
+  written again from what the page understood of it, so fields added by
+  hand were lost and numbers such as `2.50` became `2.5`.
+- `[delete]` sits a little further left when `[rename]` is there, so
+  `[Really delete?]` grows to the right and never covers `[rename]`.
+- If the file cannot be written, cheatgui now says so. Before, a write
+  that failed after the file was opened still counted as saved.
+
+### Typing
+
+- The number pad Enter key works like Enter, also in the number fields.
+- Backspace takes off a whole letter, also a letter of several bytes
+  (such as one you put in a name by hand).
+
+### For modders
+
+- `hack_type(current_str, no_shift, caps)` in `superhackykb.lua` has a
+  third argument. With `caps` and `no_shift`, a letter typed while
+  Shift is held is a capital. cheatgui passes the `caps` field of its
+  typing target, which only the rename box sets.
+
 ## 2.0.0 (2026-12-29)
 
 The first release of CheatGUI 2.0. It continues probable-basilisk's

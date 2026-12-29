@@ -25,7 +25,8 @@ If you only want to see the alchemy recipes, there is
 - **Summon creatures**: all 182 creatures of the Progress list, bosses
   too, one or more a click, as enemies or as friends.
 - **Wand recipes**: make a whole wand (stats, look and spells) in one
-  click, and save the wand in your hand for later runs.
+  click, and save the wand in your hand for later runs. Saved wands can
+  be renamed.
 - **Next perks**: the perks of the next 7 Holy Mountains and of your next
   rerolls for this seed, with a planner for the perks you mean to take.
 - **Fungal shifts**: all 20 shifts of this run in a table, and a button
@@ -54,7 +55,7 @@ The mod folder **must be named `cheatgui`**: this README should end up as
 
 ### Download (easiest)
 
-1. Download `cheatgui_2.0.0.zip` from the
+1. Download `cheatgui_2.1.0.zip` from the
    [latest release](https://github.com/CoderFX/Noita-CheatGUI-2.0/releases/latest).
 2. Extract it into your `Noita/mods/` folder. You get
    `Noita/mods/cheatgui/`.
