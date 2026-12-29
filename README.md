@@ -14,6 +14,9 @@ which has not been updated since 2021. It adds new pages, makes the old
 ones easier to use and brings the lists up to date with the current game.
 It was made with the Steam version of Noita of December 2026.
 
+The [wiki](https://github.com/CoderFX/Noita-CheatGUI-2.0/wiki) has a
+guide to every page of the menu.
+
 If you only want to see the alchemy recipes, there is
 [a separate mod for that](https://github.com/probable-basilisk/alchemyrecipes).
 
@@ -81,13 +84,13 @@ and copy it to `Noita/mods/cheatgui/bin/pollnet.dll`.
 
 Noita then says the mod "has requested extra privileges". That is
 expected: cheatgui needs unsafe access to read the keyboard (so you can
-type to filter lists) and to run the web console.
+hold Shift and type to filter lists) and to run the web console.
 
 ## Using it
 
 - In a run, a small `[+]` button shows on the screen. Click it to open
   the menu and `[-]` to hide it again.
-- Click a section, then type to filter long lists.
+- Click a section, then hold Shift and type to filter long lists.
 - Hover a button to see what it does.
 - `[open console]` starts a Lua console in your web browser. It only
   accepts connections from your own PC, protected by a token.
@@ -105,7 +108,7 @@ mod if you want to keep them.
 |---|---|
 | `wand_recipes_saved.txt` | Wands saved with `[Save the wand in your hand]` |
 | `*_starred.txt` | Your stars, one file per page |
-| `token.json` | The web console's login token, made when the game starts |
+| `token.json` | The web console's login token, made when you first open the console |
 
 The stars files can be edited by hand. Each one is read again when its
 page opens.
