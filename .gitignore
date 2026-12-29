@@ -5,3 +5,7 @@ workshop_id.txt
 compatibility.xml
 *.dll
 token.json
+
+# your own data, kept between runs (cheatgui 2.0)
+wand_recipes_saved.txt
+*_starred.txt

@@ -1,6 +1,6 @@
 <Mod
-	name="Cheatgui"
-	description="cheat/dev menu"
+	name="CheatGUI 2.0"
+	description="cheat/dev menu (continues probable-basilisk's cheatgui)"
 	request_no_api_restrictions="1"
 >
 </Mod>
