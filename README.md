@@ -49,12 +49,15 @@ See [CHANGELOG.md](CHANGELOG.md) for every change.
 The mod folder **must be named `cheatgui`**: this README should end up as
 `Noita/mods/cheatgui/README.md`.
 
-### Download
+### Download (easiest)
 
-1. On this page, click **Code > Download ZIP**.
-2. Extract it into your `Noita/mods/` folder and rename the folder to
-   `cheatgui`.
-3. Get `pollnet.dll` (see below).
+1. Download `cheatgui_2.0.0.zip` from the
+   [latest release](https://github.com/CoderFX/Noita-CheatGUI-2.0/releases/latest).
+2. Extract it into your `Noita/mods/` folder. You get
+   `Noita/mods/cheatgui/`.
+
+The release zip already has `bin/pollnet.dll`, which the web console
+needs.
 
 ### (or) Clone with Git
 
@@ -63,14 +66,10 @@ cd "{your Noita folder}/mods"
 git clone https://github.com/CoderFX/Noita-CheatGUI-2.0.git cheatgui
 ```
 
-Then get `pollnet.dll` (see below).
-
-### pollnet.dll
-
-The web console needs `pollnet.dll`, which is not in this repository.
-Take it from the original cheatgui's
-[1.3.0 release zip](https://github.com/probable-basilisk/cheatgui/releases/download/v1.3.0/cheatgui_v1_3_0_beta.zip)
-(`bin/pollnet.dll`) and copy it to `Noita/mods/cheatgui/bin/pollnet.dll`.
+Then get `pollnet.dll`, which is not in the repository. Take
+`bin/pollnet.dll` from the release zip (or from the original cheatgui's
+[1.3.0 release zip](https://github.com/probable-basilisk/cheatgui/releases/download/v1.3.0/cheatgui_v1_3_0_beta.zip))
+and copy it to `Noita/mods/cheatgui/bin/pollnet.dll`.
 
 ### Turn it on in Noita
 
