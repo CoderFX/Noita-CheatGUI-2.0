@@ -41,4 +41,6 @@ function build_gun(x, y, gun)
 
   local wand = GetWand( gun )
   SetWandSprite( entity_id, ability_comp, wand.file, wand.grip_x, wand.grip_y, (wand.tip_x - wand.grip_x), (wand.tip_y - wand.grip_y) )
+  -- Changed 2026-12-23: gives the wand it made (for the wand recipes)
+  return entity_id
 end

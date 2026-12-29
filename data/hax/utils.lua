@@ -235,7 +235,17 @@ function resolve_localized_name(s, default)
   if rep and rep ~= "" then return rep else return default or s end
 end
 
+-- Changed 2026-12-23: the name the game shows for the material. Many
+-- materials have no "$mat_" .. id text (rock_static_purple, all the
+-- coloured sparks...), so it asks the material itself first.
 function localize_material(mat)
+  local t = CellFactory_GetType and CellFactory_GetType(mat)
+  local ui = (t and t >= 0 and CellFactory_GetUIName(t)) or ""
+  -- a text key with no text ("$mat_cloth") comes back as the key itself
+  if ui ~= "" then
+    local n = GameTextGetTranslatedOrNot(ui)
+    if n and n ~= "" and n:sub(1, 1) ~= "$" then return n end
+  end
   local n = GameTextGet("$mat_" .. mat)
-  if n and n ~= "" then return n else return "[" .. mat .. "]" end
+  if n and n ~= "" and n:sub(1, 1) ~= "$" then return n else return "[" .. mat .. "]" end
 end
